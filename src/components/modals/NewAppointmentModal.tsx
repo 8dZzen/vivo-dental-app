@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Calendar, Clock, User, Stethoscope } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useData } from '../../context/DataContext';
+import type { Appointment } from '../../types';
 
 interface NewAppointmentModalProps {
     isOpen: boolean;
@@ -9,6 +10,7 @@ interface NewAppointmentModalProps {
     defaultDate?: Date;
     defaultTime?: string;
     defaultCabinetId?: string;
+    appointment?: Appointment | null; // For editing
     onSuccess?: () => void;
 }
 
@@ -18,22 +20,85 @@ export function NewAppointmentModal({
     defaultDate,
     defaultTime,
     defaultCabinetId,
+    appointment,
     onSuccess
 }: NewAppointmentModalProps) {
-    const { patients, doctors, cabinets, addAppointment, selectedDate } = useData();
+    const { patients, doctors, cabinets, addAppointment, updateAppointment, selectedDate } = useData();
+
+    // Initialize state from appointment (edit mode) or defaults (create mode)
+    const isEditMode = !!appointment;
 
     const [selectedPatient, setSelectedPatient] = useState<string>('');
     const [selectedDoctor, setSelectedDoctor] = useState<string>(doctors[0]?.id || '');
-    const [selectedCabinet, setSelectedCabinet] = useState<string>(defaultCabinetId || cabinets[0]?.id || '');
-    const [startTime, setStartTime] = useState<string>(defaultTime || '09:00');
+    const [selectedCabinet, setSelectedCabinet] = useState<string>('');
+    const [startTime, setStartTime] = useState<string>('09:00');
     const [endTime, setEndTime] = useState<string>('10:00');
     const [procedure, setProcedure] = useState<string>('Консультація');
     const [patientSearch, setPatientSearch] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
+    // Reset/Init form when modal opens or appointment changes
+    useState(() => {
+        if (appointment) {
+            setSelectedPatient(appointment.patientId);
+            const patient = patients.find(p => p.id === appointment.patientId);
+            if (patient) setPatientSearch(patient.fullName);
+
+            setSelectedDoctor(appointment.doctorId);
+            setSelectedCabinet(appointment.cabinetId);
+            setStartTime(appointment.startTime);
+            setEndTime(appointment.endTime);
+            setProcedure(appointment.procedure);
+        } else {
+            // Defaults
+            setSelectedCabinet(defaultCabinetId || cabinets[0]?.id || '');
+            setStartTime(defaultTime || '09:00');
+            // Reset other fields if needed, but setState initial value handles it for first render.
+            // For subsequent opens, we rely on the useEffect below.
+        }
+    });
+
+    // Effect to update state when isOpen changes or appointment changes
+    // This handles switching between Create and Edit modes and resetting form
+    const [prevIsOpen, setPrevIsOpen] = useState(false);
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        if (isOpen) {
+            if (appointment) {
+                // Edit mode
+                setSelectedPatient(appointment.patientId);
+                const patient = patients.find(p => p.id === appointment.patientId);
+                if (patient) setPatientSearch(patient.fullName);
+                else setPatientSearch(''); // Should imply loading or error if patient not found
+
+                setSelectedDoctor(appointment.doctorId);
+                setSelectedCabinet(appointment.cabinetId);
+                setStartTime(appointment.startTime);
+                setEndTime(appointment.endTime);
+                setProcedure(appointment.procedure);
+            } else {
+                // Create mode
+                setSelectedPatient('');
+                setPatientSearch('');
+                setSelectedDoctor(doctors[0]?.id || '');
+                setSelectedCabinet(defaultCabinetId || cabinets[0]?.id || '');
+                setStartTime(defaultTime || '09:00');
+
+                // Recalculate end time for default start time
+                const start = defaultTime || '09:00';
+                const [h, m] = start.split(':').map(Number);
+                const endH = h + 1;
+                setEndTime(`${String(endH).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+
+                setProcedure('Консультація');
+            }
+            setErrors({});
+        }
+    }
+
     if (!isOpen) return null;
 
-    const date = defaultDate || selectedDate;
+    const date = appointment ? new Date(appointment.date) : (defaultDate || selectedDate);
 
     const filteredPatients = patients.filter(p =>
         p.fullName.toLowerCase().includes(patientSearch.toLowerCase()) ||
@@ -63,23 +128,31 @@ export function NewAppointmentModal({
 
         if (!validate()) return;
 
-        addAppointment({
-            patientId: selectedPatient,
-            doctorId: selectedDoctor,
-            cabinetId: selectedCabinet,
-            date: date,
-            startTime,
-            endTime,
-            procedure,
-            status: 'confirmed',
-            color: '#E3F2FD',
-        });
-
-        // Reset and close
-        setSelectedPatient('');
-        setPatientSearch('');
-        setProcedure('Консультація');
-        setErrors({});
+        if (isEditMode && appointment) {
+            updateAppointment(appointment.id, {
+                patientId: selectedPatient,
+                doctorId: selectedDoctor,
+                cabinetId: selectedCabinet,
+                date: date, // Keep original date or updated if we support date change (currently UI shows date but doesn't allow changing it easily in Edit mode?) 
+                // Wait, date display is just `date`. If user wants to change date, they usually move the appointment or drag/drop (not implemented). 
+                // For now we preserve date.
+                startTime,
+                endTime,
+                procedure,
+            });
+        } else {
+            addAppointment({
+                patientId: selectedPatient,
+                doctorId: selectedDoctor,
+                cabinetId: selectedCabinet,
+                date: date,
+                startTime,
+                endTime,
+                procedure,
+                status: 'confirmed',
+                color: '#E3F2FD',
+            });
+        }
 
         onSuccess?.();
         onClose();
@@ -88,7 +161,8 @@ export function NewAppointmentModal({
     // Update end time when start time changes
     const handleStartTimeChange = (time: string) => {
         setStartTime(time);
-        // Auto-set end time to 1 hour later
+        // Only auto-update end time in create mode or if end time is invalid?
+        // Let's keep the auto-update behavior as convenience
         const [hours, mins] = time.split(':').map(Number);
         const endHours = hours + 1;
         if (endHours <= 20) {

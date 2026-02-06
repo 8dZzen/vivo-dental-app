@@ -175,7 +175,7 @@ body {
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #0f172a;
+  background-color: #1e293b;
   border-color: #334155;
   color: #e2e8f0;
 }
@@ -184,4 +184,76 @@ body {
 .dark select:focus,
 .dark textarea:focus {
   border-color: #22c55e;
+  background-color: #0f172a;
+}
+
+/* Specific Dark Mode Tweaks */
+.dark .card {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+/* Dark mode: Dim pastel backgrounds to be less jarring */
+.dark .dynamic-bg {
+  filter: brightness(0.6) saturate(0.8);
+}
+
+/* Ensure text is readable on dimmed backgrounds */
+.dark .dynamic-bg .text-gray-900,
+.dark .dynamic-bg .text-gray-800 {
+  color: #1f2937 !important;
+}
+
+.dark .dynamic-bg .text-gray-600,
+.dark .dynamic-bg .text-gray-500 {
+  color: #374151 !important;
+}
+
+/* Fix green buttons - make them more teal/muted in dark mode */
+.dark .bg-green-500 {
+  background-color: #059669 !important;
+  /* emerald-600, less neon */
+}
+
+.dark .bg-green-500:hover {
+  background-color: #047857 !important;
+  /* emerald-700 */
+}
+
+.dark .bg-green-50 {
+  background-color: rgba(16, 185, 129, 0.1) !important;
+}
+
+.dark .text-green-700 {
+  color: #34d399 !important;
+  /* emerald-400 */
+}
+
+.dark .text-green-600 {
+  color: #6ee7b7 !important;
+  /* emerald-300 */
+}
+
+/* Fix white backgrounds that sneak through */
+.dark .bg-gray-100 {
+  background-color: #334155 !important;
+  /* slate-700 */
+}
+
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-gray-100:hover {
+  background-color: #475569 !important;
+  /* slate-600 */
+}
+
+/* Fix search input and other inputs */
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Add record button styling in dark mode */
+.dark .text-green-600.bg-green-100 {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  color: #6ee7b7 !important;
 }

@@ -10,6 +10,7 @@ interface TimeGridProps {
     selectedCabinetId?: string | null;
     onAppointmentClick?: (appointment: Appointment) => void;
     onEmptyCellClick?: (hour: number, cabinetId: string) => void;
+    onEditAppointment?: (appointment: Appointment) => void;
 }
 
 const HOUR_HEIGHT = 60; // pixels per hour
@@ -49,7 +50,8 @@ export function TimeGrid({
     cabinets,
     selectedCabinetId,
     onAppointmentClick,
-    onEmptyCellClick
+    onEmptyCellClick,
+    onEditAppointment
 }: TimeGridProps) {
     const { doctors } = useData();
     const [currentTime, setCurrentTime] = useState(new Date());
@@ -152,7 +154,7 @@ export function TimeGrid({
                             >
                                 {/* Header кабінету */}
                                 <div
-                                    className="h-[40px] border-b border-gray-200 px-3 flex flex-col justify-center sticky top-0 z-10"
+                                    className="h-[40px] border-b border-gray-200 px-3 flex flex-col justify-center sticky top-0 z-10 dynamic-bg"
                                     style={{ backgroundColor: cabinet.color }}
                                 >
                                     <span className="text-xs text-gray-600">{cabinet.name}</span>
@@ -173,7 +175,7 @@ export function TimeGrid({
                                                 onClick={() => !occupied && onEmptyCellClick?.(hour, cabinet.id)}
                                                 className={cn(
                                                     "h-[60px] border-b border-gray-100 transition-colors",
-                                                    !occupied && onEmptyCellClick && "hover:bg-green-50/50 cursor-pointer group"
+                                                    !occupied && onEmptyCellClick && "hover:bg-green-50/50 dark:hover:bg-green-900/20 cursor-pointer group"
                                                 )}
                                             >
                                                 {!occupied && onEmptyCellClick && (
@@ -189,19 +191,22 @@ export function TimeGrid({
                                 </div>
 
                                 {/* Записи */}
-                                {cabinetAppointments.map((appointment) => (
-                                    <AppointmentCard
-                                        key={appointment.id}
-                                        appointment={appointment}
-                                        style={getAppointmentStyle(appointment)}
-                                        onClick={() => onAppointmentClick?.(appointment)}
-                                    />
-                                ))}
+                                {
+                                    cabinetAppointments.map((appointment) => (
+                                        <AppointmentCard
+                                            key={appointment.id}
+                                            appointment={appointment}
+                                            style={getAppointmentStyle(appointment)}
+                                            onClick={() => onAppointmentClick?.(appointment)}
+                                            onEdit={() => onEditAppointment?.(appointment)}
+                                        />
+                                    ))
+                                }
                             </div>
                         );
                     })}
                 </div>
             </div>
-        </div>
+        </div >
     );
 }

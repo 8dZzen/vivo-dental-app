@@ -36,6 +36,16 @@ interface SettingsContextType {
     setClinicAddress: (address: string) => void;
     clinicPhone: string;
     setClinicPhone: (phone: string) => void;
+
+    // Security
+    twoFactorAuth: boolean;
+    setTwoFactorAuth: (enabled: boolean) => void;
+    autoLogout: boolean;
+    setAutoLogout: (enabled: boolean) => void;
+
+    // Data
+    automaticBackup: boolean;
+    setAutomaticBackup: (enabled: boolean) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType | null>(null);
@@ -52,6 +62,9 @@ const STORAGE_KEYS = {
     clinicName: 'vivo-clinic-name',
     clinicAddress: 'vivo-clinic-address',
     clinicPhone: 'vivo-clinic-phone',
+    twoFactorAuth: 'vivo-2fa',
+    autoLogout: 'vivo-auto-logout',
+    automaticBackup: 'vivo-auto-backup',
 };
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
@@ -198,6 +211,36 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setClinicPhoneState(phone);
     };
 
+    // Security
+    const [twoFactorAuth, setTwoFactorAuthState] = useState(() => {
+        return localStorage.getItem(STORAGE_KEYS.twoFactorAuth) === 'true';
+    });
+
+    const [autoLogout, setAutoLogoutState] = useState(() => {
+        return localStorage.getItem(STORAGE_KEYS.autoLogout) !== 'false';
+    });
+
+    // Data
+    const [automaticBackup, setAutomaticBackupState] = useState(() => {
+        return localStorage.getItem(STORAGE_KEYS.automaticBackup) !== 'false';
+    });
+
+    // Setters
+    const setTwoFactorAuth = (enabled: boolean) => {
+        localStorage.setItem(STORAGE_KEYS.twoFactorAuth, String(enabled));
+        setTwoFactorAuthState(enabled);
+    };
+
+    const setAutoLogout = (enabled: boolean) => {
+        localStorage.setItem(STORAGE_KEYS.autoLogout, String(enabled));
+        setAutoLogoutState(enabled);
+    };
+
+    const setAutomaticBackup = (enabled: boolean) => {
+        localStorage.setItem(STORAGE_KEYS.automaticBackup, String(enabled));
+        setAutomaticBackupState(enabled);
+    };
+
     const value: SettingsContextType = {
         theme,
         setTheme,
@@ -220,6 +263,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setClinicAddress,
         clinicPhone,
         setClinicPhone,
+        twoFactorAuth,
+        setTwoFactorAuth,
+        autoLogout,
+        setAutoLogout,
+        automaticBackup,
+        setAutomaticBackup,
     };
 
     return (

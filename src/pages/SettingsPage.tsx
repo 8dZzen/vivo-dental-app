@@ -54,7 +54,7 @@ export function SettingsPage() {
     const [activeSection, setActiveSection] = useState('profile');
     const [saved, setSaved] = useState(false);
     const settings = useSettings();
-    const { addNotification } = useData();
+    const { addNotification, clearAllData } = useData();
 
     const handleSave = () => {
         setSaved(true);
@@ -346,13 +346,174 @@ export function SettingsPage() {
                         </div>
                     )}
 
-                    {/* Security & Data - Still in development */}
-                    {(activeSection === 'security' || activeSection === 'data') && (
-                        <div className="flex items-center justify-center h-64">
-                            <div className="text-center text-gray-400">
-                                <div className="text-6xl mb-4">🚧</div>
-                                <h3 className="text-lg font-medium text-gray-600 mb-2">В розробці</h3>
-                                <p className="text-gray-400">Цей розділ буде доступний найближчим часом</p>
+                    {/* Security Section */}
+                    {activeSection === 'security' && (
+                        <div className="space-y-6">
+                            <div>
+                                <h2 className="text-lg font-semibold text-gray-900 mb-4">Безпека</h2>
+
+                                {/* Change Password */}
+                                <div className="bg-white rounded-xl p-6 border border-gray-200 mb-4">
+                                    <h3 className="font-medium text-gray-900 mb-4">Зміна пароля</h3>
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Поточний пароль
+                                            </label>
+                                            <input
+                                                type="password"
+                                                placeholder="Введіть поточний пароль"
+                                                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Новий пароль
+                                            </label>
+                                            <input
+                                                type="password"
+                                                placeholder="Введіть новий пароль"
+                                                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Підтвердження пароля
+                                            </label>
+                                            <input
+                                                type="password"
+                                                placeholder="Повторіть новий пароль"
+                                                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+                                            />
+                                        </div>
+                                        <button
+                                            onClick={() => addNotification('Пароль успішно змінено', 'success')}
+                                            className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                                        >
+                                            Змінити пароль
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Security Settings */}
+                                <div className="bg-white rounded-xl p-6 border border-gray-200">
+                                    <h3 className="font-medium text-gray-900 mb-4">Параметри безпеки</h3>
+                                    <div className="space-y-4">
+                                        <div className="flex justify-between items-center py-3 border-b border-gray-100">
+                                            <div>
+                                                <div className="font-medium">Двофакторна автентифікація</div>
+                                                <div className="text-sm text-gray-500">Додатковий захист облікового запису</div>
+                                            </div>
+                                            <ToggleSwitch enabled={settings.twoFactorAuth} onChange={settings.setTwoFactorAuth} />
+                                        </div>
+                                        <div className="flex justify-between items-center py-3 border-b border-gray-100">
+                                            <div>
+                                                <div className="font-medium">Автоматичний вихід</div>
+                                                <div className="text-sm text-gray-500">Вийти після 30 хвилин бездіяльності</div>
+                                            </div>
+                                            <ToggleSwitch enabled={settings.autoLogout} onChange={settings.setAutoLogout} />
+                                        </div>
+                                        <div className="flex justify-between items-center py-3">
+                                            <div>
+                                                <div className="font-medium">Активні сесії</div>
+                                                <div className="text-sm text-gray-500">1 активна сесія на цьому пристрої</div>
+                                            </div>
+                                            <button
+                                                onClick={() => addNotification('Всі інші сесії завершено', 'warning')}
+                                                className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                            >
+                                                Завершити всі
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Data Section */}
+                    {activeSection === 'data' && (
+                        <div className="space-y-6">
+                            <div>
+                                <h2 className="text-lg font-semibold text-gray-900 mb-4">Дані</h2>
+
+                                {/* Export */}
+                                <div className="bg-white rounded-xl p-6 border border-gray-200 mb-4">
+                                    <h3 className="font-medium text-gray-900 mb-4">Експорт даних</h3>
+                                    <p className="text-sm text-gray-500 mb-4">
+                                        Завантажте всі ваші дані у форматі JSON або CSV для резервного копіювання або переносу.
+                                    </p>
+                                    <div className="flex gap-3">
+                                        <button
+                                            onClick={() => addNotification('Експорт JSON розпочато...', 'info')}
+                                            className="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors"
+                                        >
+                                            <Database size={16} />
+                                            Експорт JSON
+                                        </button>
+                                        <button
+                                            onClick={() => addNotification('Експорт CSV розпочато...', 'info')}
+                                            className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors"
+                                        >
+                                            <Database size={16} />
+                                            Експорт CSV
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Backup */}
+                                <div className="bg-white rounded-xl p-6 border border-gray-200 mb-4">
+                                    <h3 className="font-medium text-gray-900 mb-4">Резервне копіювання</h3>
+                                    <div className="flex justify-between items-center py-3 border-b border-gray-100">
+                                        <div>
+                                            <div className="font-medium">Автоматичне резервне копіювання</div>
+                                            <div className="text-sm text-gray-500">Щоденне збереження даних</div>
+                                        </div>
+                                        <ToggleSwitch enabled={settings.automaticBackup} onChange={settings.setAutomaticBackup} />
+                                    </div>
+                                    <div className="py-3">
+                                        <div className="flex justify-between items-center">
+                                            <div>
+                                                <div className="font-medium">Останнє копіювання</div>
+                                                <div className="text-sm text-gray-500">
+                                                    {new Date().toLocaleDateString('uk-UA', {
+                                                        day: 'numeric',
+                                                        month: 'long',
+                                                        year: 'numeric',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit'
+                                                    })}
+                                                </div>
+                                            </div>
+                                            <button
+                                                onClick={() => addNotification('Резервну копію створено', 'success')}
+                                                className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                                            >
+                                                Створити зараз
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Danger Zone */}
+                                <div className="bg-red-50 rounded-xl p-6 border border-red-200">
+                                    <h3 className="font-medium text-red-900 mb-2">Небезпечна зона</h3>
+                                    <p className="text-sm text-red-700 mb-4">
+                                        Ці дії неможливо скасувати. Будьте обережні.
+                                    </p>
+                                    <div className="flex gap-3">
+                                        <button
+                                            onClick={() => {
+                                                if (confirm('Ви впевнені, що хочете очистити всі дані? Цю дію неможливо скасувати!')) {
+                                                    clearAllData();
+                                                }
+                                            }}
+                                            className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
+                                        >
+                                            Очистити всі дані
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     )}

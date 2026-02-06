@@ -109,10 +109,14 @@ interface DataContextType {
     // Actions - Notifications
     addNotification: (message: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
     clearNotifications: () => void;
+    clearAllData: () => void;
 
     // Computed
     getFilteredPatients: () => Patient[];
     getFilteredAppointments: () => Appointment[];
+    getUniqueProcedures: () => { procedure: string; count: number }[];
+    getAppointmentsByProcedure: (procedure: string) => Appointment[];
+    getPatientsByProcedure: (procedure: string) => Patient[];
 }
 
 const DataContext = createContext<DataContextType | null>(null);
@@ -231,6 +235,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     }, []);
 
+    const clearAllData = useCallback(() => {
+        setPatients([]);
+        setAppointments([]);
+        setNotifications([]);
+        addNotification('Всі дані успішно видалено', 'warning');
+    }, []);
+
     // Computed - Filtered patients
     const getFilteredPatients = useCallback(() => {
         if (!searchQuery.trim()) return patients;
@@ -268,6 +279,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return filtered;
     }, [appointments, selectedDate, selectedCabinetId, searchQuery, patients]);
 
+    // Get unique procedures with counts
+    const getUniqueProcedures = useCallback(() => {
+        const procedureCounts: Record<string, number> = {};
+        appointments.forEach(apt => {
+            if (apt.procedure) {
+                procedureCounts[apt.procedure] = (procedureCounts[apt.procedure] || 0) + 1;
+            }
+        });
+        return Object.entries(procedureCounts)
+            .map(([procedure, count]) => ({ procedure, count }))
+            .sort((a, b) => b.count - a.count);
+    }, [appointments]);
+
+    // Get appointments by procedure
+    const getAppointmentsByProcedure = useCallback((procedure: string) => {
+        return appointments.filter(apt => apt.procedure === procedure);
+    }, [appointments]);
+
+    // Get patients who have appointments for a specific procedure
+    const getPatientsByProcedure = useCallback((procedure: string) => {
+        const patientIds = new Set(
+            appointments
+                .filter(apt => apt.procedure === procedure)
+                .map(apt => apt.patientId)
+        );
+        return patients.filter(p => patientIds.has(p.id));
+    }, [appointments, patients]);
+
     const value: DataContextType = {
         patients,
         appointments,
@@ -292,8 +331,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setCurrentView,
         addNotification,
         clearNotifications,
+        clearAllData,
         getFilteredPatients,
         getFilteredAppointments,
+        getUniqueProcedures,
+        getAppointmentsByProcedure,
+        getPatientsByProcedure,
     };
 
     return (

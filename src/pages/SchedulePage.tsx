@@ -4,7 +4,7 @@ import { cn } from '../lib/utils';
 import { TimeGrid } from '../components/schedule/TimeGrid';
 import { NewAppointmentModal } from '../components/modals/NewAppointmentModal';
 import { useData } from '../context/DataContext';
-import type { Cabinet } from '../types';
+import type { Cabinet, Appointment } from '../types';
 
 // Форматування дати українською
 function formatDateUk(date: Date): string {
@@ -30,8 +30,19 @@ export function SchedulePage() {
     } = useData();
 
     const [isNewAppointmentOpen, setIsNewAppointmentOpen] = useState(false);
+    const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
     const [defaultTime, setDefaultTime] = useState<string>('09:00');
     const [defaultCabinet, setDefaultCabinet] = useState<string>('');
+
+    const handleEditAppointment = (appointment: Appointment) => {
+        setEditingAppointment(appointment);
+        setIsNewAppointmentOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setIsNewAppointmentOpen(false);
+        setEditingAppointment(null);
+    };
 
     const appointments = getFilteredAppointments();
 
@@ -82,7 +93,7 @@ export function SchedulePage() {
                             'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors',
                             isToday
                                 ? 'bg-green-500 text-white'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-700 dark:text-gray-200 dark:hover:bg-slate-600'
                         )}
                     >
                         Сьогодні
@@ -97,7 +108,7 @@ export function SchedulePage() {
 
                     <span className={cn(
                         'text-lg font-medium',
-                        isToday ? 'text-green-600' : 'text-gray-700'
+                        isToday ? 'text-green-600 dark:text-green-400' : 'text-gray-700 dark:text-gray-200'
                     )}>
                         {formatDateUk(selectedDate)}
                     </span>
@@ -110,8 +121,8 @@ export function SchedulePage() {
                         className={cn(
                             'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
                             !selectedCabinetId
-                                ? 'bg-gray-800 text-white'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                ? 'bg-gray-800 text-white dark:bg-white dark:text-gray-900'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-700 dark:text-gray-200 dark:hover:bg-slate-600'
                         )}
                     >
                         Всі
@@ -124,7 +135,7 @@ export function SchedulePage() {
                                 'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
                                 selectedCabinetId === cabinet.id
                                     ? 'text-white'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-700 dark:text-gray-200 dark:hover:bg-slate-600'
                             )}
                             style={selectedCabinetId === cabinet.id ? { backgroundColor: '#4CAF50' } : {}}
                         >
@@ -147,15 +158,17 @@ export function SchedulePage() {
                 cabinets={cabinets}
                 selectedCabinetId={selectedCabinetId}
                 onEmptyCellClick={handleEmptyCellClick}
+                onEditAppointment={handleEditAppointment}
             />
 
             {/* New Appointment Modal */}
             <NewAppointmentModal
                 isOpen={isNewAppointmentOpen}
-                onClose={() => setIsNewAppointmentOpen(false)}
+                onClose={handleCloseModal}
                 defaultDate={selectedDate}
                 defaultTime={defaultTime}
                 defaultCabinetId={defaultCabinet}
+                appointment={editingAppointment}
             />
         </div>
     );

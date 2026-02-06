@@ -9,6 +9,7 @@ interface AppointmentCardProps {
     appointment: Appointment;
     style?: React.CSSProperties;
     onClick?: () => void;
+    onEdit?: () => void;
 }
 
 // Calculate card height in pixels
@@ -64,11 +65,12 @@ function TooltipPortal({
     );
 }
 
-export function AppointmentCard({ appointment, style, onClick }: AppointmentCardProps) {
+export function AppointmentCard({ appointment, style, onClick, onEdit }: AppointmentCardProps) {
     const { getPatientById, doctors, deleteAppointment, addNotification } = useData();
     const [showTooltip, setShowTooltip] = useState(false);
     const [showMenu, setShowMenu] = useState(false);
     const cardRef = useRef<HTMLDivElement>(null);
+    const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const patient = getPatientById(appointment.patientId);
     const doctor = doctors.find(d => d.id === appointment.doctorId);
@@ -76,7 +78,8 @@ export function AppointmentCard({ appointment, style, onClick }: AppointmentCard
     if (!patient) return null;
 
     const cardHeight = getCardHeight(style);
-    const isCompact = cardHeight < 50;
+    const isCompact = cardHeight < 35; // Very short appointments only
+    const isMedium = cardHeight >= 35 && cardHeight < 70; // Medium height
 
     const statusColors: Record<string, string> = {
         'confirmed': 'bg-green-500',
@@ -94,11 +97,40 @@ export function AppointmentCard({ appointment, style, onClick }: AppointmentCard
         'in-progress': 'В процесі',
     };
 
+    const handleMouseEnter = () => {
+        if (hoverTimeoutRef.current) {
+            clearTimeout(hoverTimeoutRef.current);
+            hoverTimeoutRef.current = null;
+        }
+        setShowTooltip(true);
+    };
+
+    const handleMouseLeave = () => {
+        hoverTimeoutRef.current = setTimeout(() => {
+            setShowTooltip(false);
+            setShowMenu(false);
+        }, 150); // Small delay to allow moving to tooltip
+    };
+
     const handleDelete = (e: React.MouseEvent) => {
         e.stopPropagation();
-        deleteAppointment(appointment.id);
-        addNotification(`Запис видалено: ${patient.fullName}`, 'warning');
+        if (confirm(`Видалити запис пацієнта ${patient.fullName}?`)) {
+            deleteAppointment(appointment.id);
+            addNotification(`Запис видалено: ${patient.fullName}`, 'warning');
+        }
         setShowMenu(false);
+        setShowTooltip(false);
+    };
+
+    const handleEditClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (onEdit) {
+            onEdit();
+            setShowTooltip(false);
+            setShowMenu(false);
+        } else {
+            addNotification('Функція редагування недоступна', 'error');
+        }
     };
 
     return (
@@ -106,24 +138,24 @@ export function AppointmentCard({ appointment, style, onClick }: AppointmentCard
             <div
                 ref={cardRef}
                 onClick={onClick}
-                onMouseEnter={() => setShowTooltip(true)}
-                onMouseLeave={() => {
-                    setShowTooltip(false);
-                    setShowMenu(false);
-                }}
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
                 className={cn(
-                    'absolute left-1 right-1 rounded-lg overflow-visible cursor-pointer',
+                    'absolute left-1 right-1 rounded-lg overflow-visible cursor-pointer dynamic-bg',
                     'hover:shadow-lg hover:z-30 transition-all group border-l-4',
-                    appointment.isHighlighted && 'ring-2 ring-green-500 ring-offset-1',
+                    appointment.isHighlighted
+                        ? 'ring-2 ring-green-400 ring-offset-2 shadow-lg shadow-green-500/30 z-20 scale-[1.02]'
+                        : '',
                     isCompact ? 'px-2 py-0.5' : 'px-2 py-1.5'
                 )}
                 style={{
                     ...style,
                     backgroundColor: appointment.color || '#FFF9C4',
                     borderLeftColor: doctor?.color || '#4CAF50',
+                    opacity: appointment.isHighlighted === false ? 0.4 : 1,
                 }}
             >
-                {/* Compact view for short appointments */}
+                {/* Compact view for very short appointments (< 35px) */}
                 {isCompact ? (
                     <div className="flex items-center gap-2 h-full">
                         <span className="text-[10px] text-gray-600 font-medium whitespace-nowrap">
@@ -132,9 +164,28 @@ export function AppointmentCard({ appointment, style, onClick }: AppointmentCard
                         <span className="font-semibold text-xs text-gray-900 truncate flex-1">
                             {patient.lastName} {patient.firstName?.charAt(0)}.
                         </span>
-                        <span className="text-[10px] text-gray-500 truncate max-w-[80px]">
-                            {appointment.procedure}
-                        </span>
+                    </div>
+                ) : isMedium ? (
+                    /* Medium view: 35-70px height */
+                    <div className="flex flex-col justify-center h-full gap-0.5">
+                        <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-gray-500 font-medium">
+                                {appointment.startTime} - {appointment.endTime}
+                            </span>
+                            <span className="font-semibold text-xs text-gray-900 truncate">
+                                {patient.lastName} {patient.firstName}
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {doctor && (
+                                <span className="text-[10px] text-gray-500 truncate">
+                                    Лікар: {doctor.lastName}
+                                </span>
+                            )}
+                            <span className="text-[10px] text-gray-500 truncate">
+                                {appointment.procedure}
+                            </span>
+                        </div>
                     </div>
                 ) : (
                     <>
@@ -156,14 +207,14 @@ export function AppointmentCard({ appointment, style, onClick }: AppointmentCard
 
                                 {/* Dropdown menu */}
                                 {showMenu && (
-                                    <div className="absolute right-0 top-full mt-1 w-36 bg-white rounded-lg shadow-xl border border-gray-200 z-50 overflow-hidden">
+                                    <div
+                                        className="absolute right-0 top-full mt-1 w-36 bg-white rounded-lg shadow-xl border border-gray-200 z-50 overflow-hidden"
+                                        onMouseEnter={handleMouseEnter}
+                                        onMouseLeave={handleMouseLeave}
+                                    >
                                         <button
                                             className="w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-gray-50"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                addNotification('Редагування запису...', 'info');
-                                                setShowMenu(false);
-                                            }}
+                                            onClick={handleEditClick}
                                         >
                                             <Edit size={14} />
                                             Редагувати
@@ -212,8 +263,8 @@ export function AppointmentCard({ appointment, style, onClick }: AppointmentCard
             <TooltipPortal targetRef={cardRef} isOpen={showTooltip && !showMenu}>
                 <div
                     className="w-72 bg-white rounded-xl shadow-2xl border border-gray-200 p-4 animate-scale-in"
-                    onMouseEnter={() => setShowTooltip(true)}
-                    onMouseLeave={() => setShowTooltip(false)}
+                    onMouseEnter={handleMouseEnter} // Keep open when hovering tooltip
+                    onMouseLeave={handleMouseLeave} // Close with delay when leaving tooltip
                 >
                     {/* Patient info */}
                     <div className="flex items-center gap-3 mb-3 pb-3 border-b border-gray-100">
@@ -266,7 +317,10 @@ export function AppointmentCard({ appointment, style, onClick }: AppointmentCard
 
                     {/* Actions */}
                     <div className="flex gap-2 mt-4 pt-3 border-t border-gray-100">
-                        <button className="flex-1 py-2 px-3 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors">
+                        <button
+                            className="flex-1 py-2 px-3 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors"
+                            onClick={handleEditClick}
+                        >
                             Редагувати
                         </button>
                         <button
